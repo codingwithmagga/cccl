@@ -226,7 +226,8 @@ public:
             enable_if_t<__is_tuple_of_iterator_references_v<_TupleOfIteratorReferences>, int> = 0,
             // NOLINTEND(modernize-type-traits)
             enable_if_t<(tuple_size<_TupleOfIteratorReferences>::value == sizeof...(_Tp)), int> = 0>
-  _CCCL_API constexpr tuple(_TupleOfIteratorReferences&& __t)
+  _CCCL_API constexpr tuple( // NOLINT(bugprone-forwarding-reference-overload)
+    _TupleOfIteratorReferences&& __t)
       : tuple(::cuda::std::forward<_TupleOfIteratorReferences>(__t), __make_tuple_indices_t<sizeof...(_Tp)>{})
   {}
 
