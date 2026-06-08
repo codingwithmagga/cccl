@@ -22,7 +22,7 @@ TEST_FUNC constexpr bool test()
   CopyableChild children[4] = {
     CopyableChild(buffer[0]), CopyableChild(buffer[1]), CopyableChild(buffer[2]), CopyableChild(buffer[3])};
   CopyableParent parent{children};
-  cuda::std::ranges::join_view jv(parent);
+  auto jv             = cuda::std::ranges::views::join(parent);
   decltype(auto) sent = decltype(jv.end())(jv);
 #if !TEST_COMPILER(GCC, <, 12) // older gcc cannot determine range<decltype(jv)>
   static_assert(cuda::std::same_as<decltype(sent), cuda::std::ranges::sentinel_t<decltype(jv)>>);
