@@ -174,7 +174,8 @@ struct __zip_op_eq
 };
 
 template <class _Tp, class _Up>
-_CCCL_GLOBAL_CONSTANT bool __is_nothrow_differentiable = noexcept(declval<const _Tp&>() - declval<const _Up&>());
+_CCCL_GLOBAL_CONSTANT bool __is_nothrow_differentiable =
+  noexcept(::cuda::std::declval<const _Tp&>() - ::cuda::std::declval<const _Up&>());
 
 template <class _Diff>
 struct __zip_op_minus

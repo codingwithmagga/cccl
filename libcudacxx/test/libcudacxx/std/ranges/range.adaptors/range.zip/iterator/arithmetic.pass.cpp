@@ -26,27 +26,11 @@
 #include "../types.h"
 #include "test_macros.h"
 
-#if TEST_STD_VER >= 2020
 template <class T, class U>
-concept canPlusEqual = requires(T& t, U& u) { t += u; };
+_CCCL_CONCEPT canPlusEqual = _CCCL_REQUIRES_EXPR((T, U), T& t, U& u)((t += u));
 
 template <class T, class U>
-concept canMinusEqual = requires(T& t, U& u) { t -= u; };
-#else // ^^^ C++20 ^^^ / vvv C++17 vvv // ^^^ C++20 ^^^ / vvv C++17 vvv
-template <class T, class U, class = void>
-constexpr bool canPlusEqual = false;
-
-template <class T, class U>
-constexpr bool canPlusEqual<T, U, cuda::std::void_t<decltype(cuda::std::declval<T&>() += cuda::std::declval<U&>())>> =
-  true;
-
-template <class T, class U, class = void>
-constexpr bool canMinusEqual = false;
-
-template <class T, class U>
-constexpr bool canMinusEqual<T, U, cuda::std::void_t<decltype(cuda::std::declval<T&>() -= cuda::std::declval<U&>())>> =
-  true;
-#endif // TEST_STD_VER <= 2017
+_CCCL_CONCEPT canMinusEqual = _CCCL_REQUIRES_EXPR((T, U), T& t, U& u)((t -= u));
 
 TEST_FUNC constexpr bool test()
 {
