@@ -343,7 +343,7 @@ public:
   {
     // Cannot reuse zip_iterator::operator-() here because that requires that lhs and rhs are
     // the same type, which they may not be here. Tuple does not define an operator-().
-    return __zip_iter_op_minus<_OtherDiff<_OtherConst>>{}(__x.__iterators(), __y.__end_);
+    return __zip_op_minus<_OtherDiff<_OtherConst>>{}(__x.__iterators(), __y.__end_);
   }
 
   template <class... _Iters, bool _OtherConst = __use_const_iterator<_Iters...>>
@@ -353,7 +353,7 @@ public:
   {
     // Cannot reuse zip_iterator::operator-() here because that requires that lhs and rhs are
     // the same type, which they may not be here. Tuple does not define an operator-().
-    return -(__zip_iter_op_minus<_OtherDiff<_OtherConst>>{}(__y.__iterators(), __x.__end_));
+    return -(__zip_op_minus<_OtherDiff<_OtherConst>>{}(__y.__iterators(), __x.__end_));
   }
 };
 
