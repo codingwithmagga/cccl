@@ -162,7 +162,7 @@ struct __zip_op_eq
 
   template <class _Tuple1, class _Tuple2>
   [[nodiscard]] _CCCL_API constexpr bool operator()(const _Tuple1& __tuple1, const _Tuple2& __tuple2) const
-    noexcept(noexcept((*this)(
+    noexcept(noexcept(__zip_op_eq::operator()(
       __tuple1,
       __tuple2,
       ::cuda::std::make_index_sequence<::cuda::std::tuple_size_v<::cuda::std::remove_cvref_t<_Tuple1>>>{})))
@@ -220,7 +220,7 @@ struct __zip_op_minus
   _CCCL_EXEC_CHECK_DISABLE
   template <class _Tuple1, class _Tuple2>
   [[nodiscard]] _CCCL_API constexpr _Diff operator()(const _Tuple1& __tuple1, const _Tuple2& __tuple2) const
-    noexcept(noexcept((*this)(
+    noexcept(noexcept(__zip_op_minus::operator()(
       __tuple1,
       __tuple2,
       ::cuda::std::make_index_sequence<::cuda::std::tuple_size_v<::cuda::std::remove_cvref_t<_Tuple1>>>{})))
