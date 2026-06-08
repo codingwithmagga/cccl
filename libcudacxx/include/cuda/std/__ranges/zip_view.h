@@ -117,69 +117,6 @@ struct __zv_functors
   {
     return ::cuda::std::apply(__zv_functors::__zip_size{}, ::cuda::std::forward<_Tuple>(__tuple));
   }
-
-  // iterator functions
-  template <class _Tuple1, class _Tuple2, size_t... _Indices>
-  [[nodiscard]] _CCCL_API static constexpr bool
-  __iter_op_eq(const _Tuple1& __tuple1, const _Tuple2& __tuple2, index_sequence<_Indices...>) noexcept(
-    noexcept(((::cuda::std::get<_Indices>(__tuple1) == ::cuda::std::get<_Indices>(__tuple2)) || ...)))
-  {
-    return ((::cuda::std::get<_Indices>(__tuple1) == ::cuda::std::get<_Indices>(__tuple2)) || ...);
-  }
-
-  template <class _Tuple1, class _Tuple2>
-  [[nodiscard]] _CCCL_API static constexpr bool
-  __iter_op_eq(const _Tuple1& __tuple1, const _Tuple2& __tuple2) noexcept(noexcept(
-    __zv_functors::__iter_op_eq(__tuple1, __tuple2, make_index_sequence<tuple_size_v<remove_cvref_t<_Tuple1>>>{})))
-  {
-    return __zv_functors::__iter_op_eq(__tuple1, __tuple2, make_index_sequence<tuple_size_v<remove_cvref_t<_Tuple1>>>{});
-  }
-
-  struct __op_comp_abs
-  {
-    // abs in cstdlib is not constexpr
-    template <class _Diff>
-    [[nodiscard]] _CCCL_API static constexpr _Diff __abs(_Diff __t) noexcept(noexcept(__t < 0 ? -__t : __t))
-    {
-      return __t < 0 ? -__t : __t;
-    }
-
-    template <class _Diff>
-    [[nodiscard]] _CCCL_API constexpr bool operator()(const _Diff& __x, const _Diff& __y) const
-      noexcept(noexcept(__op_comp_abs::__abs(__x) < __op_comp_abs::__abs(__y)))
-    {
-      return __op_comp_abs::__abs(__x) < __op_comp_abs::__abs(__y);
-    }
-  };
-
-  template <class _Tp, class _Up>
-  static constexpr bool __is_nothrow_differentiable = noexcept(declval<const _Tp&>() - declval<const _Up&>());
-
-  template <class _Diff, class _Tuple1, class _Tuple2, size_t _Zero, size_t... _Indices>
-  [[nodiscard]] _CCCL_API static constexpr _Diff
-  __iter_op_minus(const _Tuple1& __tuple1, const _Tuple2& __tuple2, index_sequence<_Zero, _Indices...>) noexcept(
-    __is_nothrow_differentiable<tuple_element_t<_Zero, _Tuple1>, tuple_element_t<_Zero, _Tuple2>>
-    && (__is_nothrow_differentiable<tuple_element_t<_Indices, _Tuple1>, tuple_element_t<_Indices, _Tuple2>> && ...))
-  {
-    const _Diff __first = ::cuda::std::get<0>(__tuple1) - ::cuda::std::get<0>(__tuple2);
-    if (__first == 0)
-    {
-      return __first;
-    }
-
-    const _Diff __temp[] = {__first, ::cuda::std::get<_Indices>(__tuple1) - ::cuda::std::get<_Indices>(__tuple2)...};
-    return *(::cuda::std::ranges::min_element) (__temp, __op_comp_abs{});
-  }
-
-  template <class _Diff, class _Tuple1, class _Tuple2>
-  [[nodiscard]] _CCCL_API static constexpr _Diff
-  __iter_op_minus(const _Tuple1& __tuple1, const _Tuple2& __tuple2) noexcept(
-    noexcept(__zv_functors::__iter_op_minus<_Diff>(
-      __tuple1, __tuple2, make_index_sequence<tuple_size_v<remove_cvref_t<_Tuple1>>>{})))
-  {
-    return __zv_functors::__iter_op_minus<_Diff>(
-      __tuple1, __tuple2, make_index_sequence<tuple_size_v<remove_cvref_t<_Tuple1>>>{});
-  }
 };
 
 template <class... _Ranges>
@@ -365,7 +302,7 @@ public:
   [[nodiscard]] friend _CCCL_API constexpr auto operator==(const __iterator<_Iters...>& __x, const __zip_sentinel& __y)
     _CCCL_TRAILING_REQUIRES(bool)(__is_compatible_iterator<_Iters...>&& __all_sentinel<_OtherConst>)
   {
-    return __zv_functors::__iter_op_eq(__x.__iterators(), __y.__end_);
+    return __zip_op_eq{}(__x.__iterators(), __y.__end_);
   }
 
 #if _CCCL_STD_VER <= 2017
@@ -406,7 +343,7 @@ public:
   {
     // Cannot reuse zip_iterator::operator-() here because that requires that lhs and rhs are
     // the same type, which they may not be here. Tuple does not define an operator-().
-    return __zv_functors::__iter_op_minus<_OtherDiff<_OtherConst>>(__x.__iterators(), __y.__end_);
+    return __zip_iter_op_minus<_OtherDiff<_OtherConst>>{}(__x.__iterators(), __y.__end_);
   }
 
   template <class... _Iters, bool _OtherConst = __use_const_iterator<_Iters...>>
@@ -416,7 +353,7 @@ public:
   {
     // Cannot reuse zip_iterator::operator-() here because that requires that lhs and rhs are
     // the same type, which they may not be here. Tuple does not define an operator-().
-    return -(__zv_functors::__iter_op_minus<_OtherDiff<_OtherConst>>(__y.__iterators(), __x.__end_));
+    return -(__zip_iter_op_minus<_OtherDiff<_OtherConst>>{}(__y.__iterators(), __x.__end_));
   }
 };
 

@@ -21,6 +21,7 @@
 #endif // no system header
 
 #include <cuda/__fwd/iterator.h>
+#include <cuda/std/__algorithm/ranges_min_element.h>
 #include <cuda/std/__concepts/constructible.h>
 #include <cuda/std/__fwd/pair.h>
 #include <cuda/std/__fwd/tuple.h>
@@ -29,11 +30,16 @@
 #include <cuda/std/__iterator/iter_swap.h>
 #include <cuda/std/__iterator/iterator_traits.h>
 #include <cuda/std/__iterator/readable_traits.h>
+#include <cuda/std/__tuple_dir/get.h>
+#include <cuda/std/__tuple_dir/tuple_element.h>
+#include <cuda/std/__tuple_dir/tuple_size.h>
 #include <cuda/std/__type_traits/is_nothrow_default_constructible.h>
 #include <cuda/std/__type_traits/is_nothrow_move_constructible.h>
+#include <cuda/std/__type_traits/remove_cvref.h>
 #include <cuda/std/__type_traits/remove_reference.h>
 #include <cuda/std/__type_traits/void_t.h>
 #include <cuda/std/__utility/declval.h>
+#include <cuda/std/__utility/integer_sequence.h>
 
 #include <cuda/std/__cccl/prologue.h>
 
@@ -141,6 +147,86 @@ struct __zip_iter_move
     noexcept(noexcept(__iter_move_ret<_Iterators...>{::cuda::std::ranges::__iter_move_cpo{}(__iters)...}))
   {
     return __iter_move_ret<_Iterators...>{::cuda::std::ranges::__iter_move_cpo{}(__iters)...};
+  }
+};
+
+struct __zip_op_eq
+{
+  template <class _Tuple1, class _Tuple2, ::cuda::std::size_t... _Indices>
+  [[nodiscard]] _CCCL_API constexpr bool
+  operator()(const _Tuple1& __tuple1, const _Tuple2& __tuple2, ::cuda::std::index_sequence<_Indices...>) const
+    noexcept(noexcept(((::cuda::std::get<_Indices>(__tuple1) == ::cuda::std::get<_Indices>(__tuple2)) || ...)))
+  {
+    return ((::cuda::std::get<_Indices>(__tuple1) == ::cuda::std::get<_Indices>(__tuple2)) || ...);
+  }
+
+  template <class _Tuple1, class _Tuple2>
+  [[nodiscard]] _CCCL_API constexpr bool operator()(const _Tuple1& __tuple1, const _Tuple2& __tuple2) const
+    noexcept(noexcept((*this)(
+      __tuple1,
+      __tuple2,
+      ::cuda::std::make_index_sequence<::cuda::std::tuple_size_v<::cuda::std::remove_cvref_t<_Tuple1>>>{})))
+  {
+    return (*this)(__tuple1,
+                   __tuple2,
+                   ::cuda::std::make_index_sequence<::cuda::std::tuple_size_v<::cuda::std::remove_cvref_t<_Tuple1>>>{});
+  }
+};
+
+template <class _Tp, class _Up>
+_CCCL_GLOBAL_CONSTANT bool __is_nothrow_differentiable = noexcept(declval<const _Tp&>() - declval<const _Up&>());
+
+template <class _Diff>
+struct __zip_op_minus
+{
+  struct __op_comp_abs
+  {
+    // abs in cstdlib is not constexpr
+    _CCCL_EXEC_CHECK_DISABLE
+    [[nodiscard]] _CCCL_API static constexpr _Diff __abs(_Diff __t) noexcept(noexcept(__t < 0 ? -__t : __t))
+    {
+      return __t < 0 ? -__t : __t;
+    }
+
+    _CCCL_EXEC_CHECK_DISABLE
+    [[nodiscard]] _CCCL_API constexpr bool operator()(const _Diff& __x, const _Diff& __y) const
+      noexcept(noexcept(__op_comp_abs::__abs(__x) < __op_comp_abs::__abs(__y)))
+    {
+      return __op_comp_abs::__abs(__x) < __op_comp_abs::__abs(__y);
+    }
+  };
+
+  _CCCL_EXEC_CHECK_DISABLE
+  template <class _Tuple1, class _Tuple2, ::cuda::std::size_t _Zero, ::cuda::std::size_t... _Indices>
+  [[nodiscard]] _CCCL_API constexpr _Diff
+  operator()(const _Tuple1& __tuple1, const _Tuple2& __tuple2, ::cuda::std::index_sequence<_Zero, _Indices...>) const
+    noexcept(__is_nothrow_differentiable<::cuda::std::tuple_element_t<_Zero, _Tuple1>,
+                                         ::cuda::std::tuple_element_t<_Zero, _Tuple2>>
+             && (__is_nothrow_differentiable<::cuda::std::tuple_element_t<_Indices, _Tuple1>,
+                                             ::cuda::std::tuple_element_t<_Indices, _Tuple2>>
+                 && ...))
+  {
+    const _Diff __first = ::cuda::std::get<0>(__tuple1) - ::cuda::std::get<0>(__tuple2);
+    if (__first == 0)
+    {
+      return __first;
+    }
+
+    const _Diff __temp[] = {__first, ::cuda::std::get<_Indices>(__tuple1) - ::cuda::std::get<_Indices>(__tuple2)...};
+    return *(::cuda::std::ranges::min_element) (__temp, __op_comp_abs{});
+  }
+
+  _CCCL_EXEC_CHECK_DISABLE
+  template <class _Tuple1, class _Tuple2>
+  [[nodiscard]] _CCCL_API constexpr _Diff operator()(const _Tuple1& __tuple1, const _Tuple2& __tuple2) const
+    noexcept(noexcept((*this)(
+      __tuple1,
+      __tuple2,
+      ::cuda::std::make_index_sequence<::cuda::std::tuple_size_v<::cuda::std::remove_cvref_t<_Tuple1>>>{})))
+  {
+    return (*this)(__tuple1,
+                   __tuple2,
+                   ::cuda::std::make_index_sequence<::cuda::std::tuple_size_v<::cuda::std::remove_cvref_t<_Tuple1>>>{});
   }
 };
 
