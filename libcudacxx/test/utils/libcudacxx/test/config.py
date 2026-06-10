@@ -902,6 +902,7 @@ class Configuration(object):
         std_feature = std.replace("gnu++", "c++")
         std_feature = std.replace("1z", "17")
         std_feature = std.replace("2a", "20")
+        std_feature = std.replace("2b", "23")
         self.config.available_features.add(std_feature)
         # Configure include paths
         self.configure_compile_flags_header_includes()
